@@ -1,5 +1,11 @@
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+using UserApi.Data;
 using UserApi.Middleware;
+using UserApi.Repositories;
+using UserApi.Services;
 using UserApi.Settings;
+using UserApi.Validators;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -20,6 +26,14 @@ builder.Services.AddOptions<ExternalApiSettings>()
     .Validate(settings => Uri.TryCreate(settings.BaseUrl, UriKind.Absolute, out _),
         "ExternalApis:BaseUrl debe ser una URL válida.")
     .ValidateOnStart();
+
+builder.Services.AddDbContext<AppDbContext>(options => options.UseInMemoryDatabase("UserApiDb"));
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+
+builder.Services.AddValidatorsFromAssemblyContaining<CreateUserRequestValidator>();
+builder.Services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
+builder.Services.AddScoped<IUserService, UserService>();
 
 builder.Services.AddControllers(options =>
     options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true);
