@@ -1,0 +1,116 @@
+@baseUrl = http://localhost:5080
+@token = {{login.response.body.$.token}}
+
+### 1. Crear usuario (201 Created)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "name": "Juan Rodriguez",
+  "email": "juan@rodriguez.org",
+  "password": "Hunter2024!",
+  "phones": [
+    { "number": "1234567", "citycode": "1", "contrycode": "57" }
+  ]
+}
+
+### 2. Correo ya registrado, aunque cambien las mayúsculas (400)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "name": "Juan Rodriguez",
+  "email": "JUAN@rodriguez.org",
+  "password": "Hunter2024!"
+}
+
+### 3. Nombre vacío (400)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "ana@correo.com",
+  "password": "Hunter2024!"
+}
+
+### 4. Correo con formato inválido (400)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "name": "Ana",
+  "email": "ana@correo",
+  "password": "Hunter2024!"
+}
+
+### 5. Contraseña débil: exactamente 8 caracteres (400)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "name": "Ana",
+  "email": "ana@correo.com",
+  "password": "Corta1!a"
+}
+
+### 6. Todos los errores a la vez (400 con cada motivo)
+POST {{baseUrl}}/api/users
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "correo-invalido",
+  "password": "sinmayusculas1!",
+  "phones": [
+    { "number": "12ab", "citycode": "", "contrycode": "57" }
+  ]
+}
+
+### 7. Login correcto (200 + token). Las peticiones 10-12 usan este token automáticamente.
+# @name login
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "juan@rodriguez.org",
+  "password": "Hunter2024!"
+}
+
+### 8. Login con contraseña incorrecta (401)
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "juan@rodriguez.org",
+  "password": "Incorrecta123!"
+}
+
+### 9. Leer posts SIN token (401)
+GET {{baseUrl}}/api/posts
+
+### 10. Leer posts CON token (200)
+GET {{baseUrl}}/api/posts
+Authorization: Bearer {{token}}
+
+### 11. Crear post CON token (201)
+POST {{baseUrl}}/api/posts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": 1,
+  "title": "Mi primer post",
+  "body": "Contenido de prueba desde UserApi"
+}
+
+### 12. Crear post inválido CON token (400)
+POST {{baseUrl}}/api/posts
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": 0,
+  "title": "",
+  "body": ""
+}
